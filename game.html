@@ -1,0 +1,1252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<title>TYPEFORCES</title>
+<style>
+  :root{
+    --bg:#f7f7f7;
+    --card:#fff;
+    --line:#e6e6e6;
+    --muted:#666;
+    --accent:#2f80ed;
+    --good:#16a34a;
+    --bad:#b91c1c;
+    --text:#111;
+  }
+  [data-theme="dark"] {
+    --bg:#0a0a0a;
+    --card:#1a1a1a;
+    --line:#333;
+    --muted:#999;
+    --accent:#2f80ed;
+    --good:#22c55e;
+    --bad:#ef4444;
+    --text:#e5e5e5;
+  }
+  html,body{height:100%;margin:0;background:var(--bg);font-family:Inter,system-ui,Arial,sans-serif;color:var(--text);transition:background 0.3s,color 0.3s}
+  body{background:var(--bg)!important}
+  .wrap{max-width:1100px;margin:20px auto;padding:12px;display:grid;gap:12px}
+  header{display:flex;justify-content:space-between;align-items:center}
+  h1{margin:0;font-size:24px;display:flex;align-items:center;gap:10px;font-weight:700}
+  .cf-logo{width:32px;height:32px}
+  .tabs{display:flex;gap:8px}
+  .tab{padding:8px 10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:700;color:var(--text)}
+  .tab.active{outline:3px solid rgba(47,128,237,0.12)}
+  .main{display:grid;grid-template-columns:320px 1fr;gap:12px}
+  .card{background:var(--card);border:1px solid var(--line);padding:10px;border-radius:6px}
+  .small{font-size:13px;color:var(--muted)}
+  .probs{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+  .prob{display:flex;justify-content:space-between;padding:8px;border:1px solid var(--line);border-radius:6px;cursor:pointer}
+  .preview{font-family:monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
+  textarea{width:100%;min-height:84px;border:1px solid var(--line);padding:8px;border-radius:6px;font-family:monospace;background:var(--card);color:var(--text)}
+  .standings{margin-top:10px;overflow:auto;max-height:480px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:6px;border-bottom:1px solid var(--line);vertical-align:middle}
+  .cell{width:72px;text-align:center;font-family:monospace}
+  .cell.empty{color:var(--muted)}
+  .cell.solved{color:var(--good);font-weight:700}
+  .cell.wa{color:var(--bad)}
+  .you{background:rgba(47,128,237,0.06)}
+  .name.rc-gray{color:#6b7280}
+  .name.rc-green{color:#16a34a}
+  .name.rc-cyan{color:#06b6d4}
+  .name.rc-blue{color:#2563eb}
+  .name.rc-violet{color:#7c3aed}
+  .name.rc-orange{color:#f97316}
+  .name.rc-red{color:#ef4444}
+  [data-theme="dark"] .name.rc-lgm .first{color:#fff}
+  [data-theme="dark"] .name.rc-lgm .rest{color:#ef4444}
+  [data-theme="dark"] .name.rc-tourist .first{color:#ef4444}
+  [data-theme="dark"] .name.rc-tourist .rest{color:#fff}
+  [data-theme="light"] .name.rc-lgm .first{color:#111}
+  [data-theme="light"] .name.rc-lgm .rest{color:#ef4444}
+  [data-theme="light"] .name.rc-tourist .first{color:#ef4444}
+  [data-theme="light"] .name.rc-tourist .rest{color:#111}
+  .mini{font-size:12px;color:var(--muted)}
+  button{background:var(--accent);color:#fff;border:none;padding:8px 10px;border-radius:6px;cursor:pointer;font-weight:700}
+  button:disabled{opacity:0.4;cursor:not-allowed}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--muted)}
+  button.danger{background:#ef4444}
+  button.danger:disabled{opacity:0.4}
+  .settings-group{margin-top:16px;padding:12px;border:1px solid var(--line);border-radius:6px}
+  .settings-group h3{margin:0 0 10px 0;font-size:14px}
+  .radio-group{display:flex;gap:16px;margin-top:8px;flex-wrap:wrap}
+  .radio-label{display:flex;align-items:center;gap:6px;cursor:pointer}
+  input[type="radio"]{cursor:pointer}
+  input[type="text"]{padding:8px;border:1px solid var(--line);border-radius:6px;font-size:13px;width:200px;background:var(--card);color:var(--text)}
+  .right{text-align:right}
+  .modal{display:none;position:fixed;z-index:1000;left:0;top:0;width:100%;height:100%;background:rgba(0,0,0,0.7);align-items:center;justify-content:center}
+  .modal.show{display:flex}
+  .modal-content{background:var(--card);padding:20px;border-radius:8px;max-width:900px;width:90%;max-height:90vh;overflow:auto;position:relative}
+  .modal-close{position:absolute;top:10px;right:15px;font-size:28px;font-weight:700;color:var(--muted);cursor:pointer}
+  .modal-close:hover{color:var(--text)}
+  .profile-header{color:var(--text);margin-bottom:20px}
+  .profile-stats{display:flex;gap:20px;margin:10px 0;color:var(--muted);font-size:14px}
+  .profile-stats div{display:flex;flex-direction:column;gap:4px}
+  .profile-stats strong{color:var(--text);font-size:18px}
+  #ratingCanvas{width:100%!important;height:400px!important;margin-top:20px}
+  .unrated-marker{color:#888;font-size:11px;margin-left:2px}
+  .theme-toggle{display:flex;align-items:center;gap:8px;margin-top:8px}
+  .error-highlight{background:#ff000030;border-bottom:2px solid #ff0000;padding:0 2px}
+  .error-msg{color:var(--bad);font-size:12px;margin-top:6px;font-weight:600}
+  .switch{position:relative;display:inline-block;width:50px;height:24px}
+  .switch input{opacity:0;width:0;height:0}
+  .slider{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background-color:#ccc;transition:.4s;border-radius:24px}
+  .slider:before{position:absolute;content:"";height:16px;width:16px;left:4px;bottom:4px;background-color:white;transition:.4s;border-radius:50%}
+  input:checked + .slider{background-color:var(--accent)}
+  input:checked + .slider:before{transform:translateX(26px)}
+</style>
+</head>
+<body data-theme="light">
+<div class="wrap">
+  <header>
+    <div>
+      <h1>
+        <svg class="cf-logo" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="24" height="24" rx="4" fill="#1976D2"/>
+          <path d="M7 8h3v8H7z" fill="white"/>
+          <path d="M14 8h3v8h-3z" fill="white"/>
+          <circle cx="8.5" cy="5.5" r="1.5" fill="#FFC107"/>
+          <circle cx="15.5" cy="5.5" r="1.5" fill="#FFC107"/>
+        </svg>
+        TYPEFORCES
+      </h1>
+      <div class="small">90-180s contests — CF rating system, realistic bots (70-100 WPM)</div>
+    </div>
+    <div class="tabs">
+      <button id="tabContest" class="tab active">Contest</button>
+      <button id="tabLeaderboard" class="tab">Leaderboard</button>
+      <button id="tabSettings" class="tab">Settings</button>
+    </div>
+  </header>
+
+  <div class="main" id="contestPage">
+    <div class="card">
+      <div class="small">Name: <strong id="currentNameDisplay">Abdur-Rehman</strong></div>
+      <div class="small" style="margin-top:8px">Rating: <span id="ratingDisplay">1500</span> • Contests: <span id="contestCount">0</span></div>
+
+      <div style="margin-top:10px;display:flex;gap:8px">
+        <button id="startBtn">Start Contest</button>
+        <button id="endBtn" class="danger" disabled>End Now</button>
+      </div>
+
+      <hr style="margin:10px 0;border:none;border-top:1px solid var(--line)">
+
+      <div>
+        <div class="small">Problems</div>
+        <div id="problemsContainer" class="probs"><div class="mini">Start a contest to generate problems</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <strong id="contestTitle">No contest</strong>
+          <div class="mini" id="timerText">—</div>
+        </div>
+        <div style="text-align:right">
+          <div class="mini" id="liveSummary">—</div>
+        </div>
+      </div>
+
+      <div style="margin-top:10px">
+        <label>Open problem — type EXACT lowercase words and press Submit</label>
+        <div id="openCard" class="card" style="display:none;margin-top:8px">
+          <div style="display:flex;justify-content:space-between">
+            <div><div id="openMeta" class="mini">A — 500</div><pre id="openText" style="font-family:monospace;white-space:pre-wrap;margin:6px 0"></pre></div>
+            <div style="text-align:right">
+              <div class="mini">Points (now)</div>
+              <div id="openPoints" style="font-weight:700;margin-top:6px">--</div>
+              <div class="mini" id="openTime">120s</div>
+            </div>
+          </div>
+          <textarea id="typer" spellcheck="false" placeholder="type here..."></textarea>
+          <div id="errorMsg" class="error-msg" style="display:none"></div>
+          <div style="display:flex;justify-content:space-between;margin-top:8px">
+            <div class="mini">Your attempts: <span id="yourAttempts">0</span></div>
+            <div><button id="submitBtn">Submit</button></div>
+          </div>
+        </div>
+
+        <div id="standingsBox" class="standings" style="margin-top:10px"><div class="mini">Standings will appear here</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="leaderboardPage" style="display:none">
+    <h3 style="margin:0">Leaderboard</h3>
+    <div class="mini">Names colored by rank. * denotes unrated participation (outside division rating bounds)</div>
+    <div id="leaderboardList" style="margin-top:10px"></div>
+    <div id="profileBox" style="margin-top:10px" class="mini"></div>
+  </div>
+
+  <div class="card" id="settingsPage" style="display:none">
+    <h3 style="margin:0">Settings</h3>
+    
+    <div class="settings-group">
+      <h3>Appearance</h3>
+      <div class="theme-toggle">
+        <span class="small">Dark Mode</span>
+        <label class="switch">
+          <input type="checkbox" id="themeToggle">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="settings-group">
+      <h3>Bot Difficulty</h3>
+      <div class="radio-group">
+        <label class="radio-label">
+          <input type="radio" name="difficulty" value="easy"> Easy
+        </label>
+        <label class="radio-label">
+          <input type="radio" name="difficulty" value="medium" checked> Medium
+        </label>
+        <label class="radio-label">
+          <input type="radio" name="difficulty" value="hard"> Hard
+        </label>
+      </div>
+    </div>
+
+    <div class="settings-group">
+      <h3>Change Username</h3>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input type="text" id="usernameInput" placeholder="Enter new username">
+        <button id="changeNameBtn">Change Name</button>
+      </div>
+      <div class="mini" style="margin-top:6px">Cannot use bot usernames</div>
+    </div>
+
+    <div class="settings-group">
+      <h3>Data Management</h3>
+      <button id="clearBtnSettings" class="ghost">Clear Cache</button>
+      <div class="mini" style="margin-top:6px">This will reset all ratings and history</div>
+    </div>
+
+    <div class="settings-group">
+      <h3>Rename Bot</h3>
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+        <input type="text" id="botOldName" placeholder="Current bot name" style="width:180px">
+        <input type="text" id="botNewName" placeholder="New name" style="width:180px">
+        <button id="renameBotBtn">Rename</button>
+      </div>
+      <div class="mini">Change a bot's name (must enter exact current name)</div>
+    </div>
+  </div>
+
+  <!-- Profile Modal -->
+  <div id="profileModal" class="modal">
+    <div class="modal-content">
+      <span class="modal-close" id="modalClose">&times;</span>
+      <div class="profile-header">
+        <h2 id="modalName" style="margin:0"></h2>
+        <div class="profile-stats">
+          <div>
+            <span class="mini">Current Rating</span>
+            <strong id="modalCurrentRating">--</strong>
+          </div>
+          <div>
+            <span class="mini">Max Rating</span>
+            <strong id="modalMaxRating">--</strong>
+          </div>
+          <div>
+            <span class="mini">Contests</span>
+            <strong id="modalContests">--</strong>
+          </div>
+        </div>
+      </div>
+      <canvas id="ratingCanvas"></canvas>
+    </div>
+  </div>
+</div>
+
+<script>
+/* Improved realistic bot behavior:
+   - Bots spread solving throughout contest
+   - Typing time based on actual WPM and word count
+   - Problem difficulty scales with division
+   - Contest duration 90-150min based on problems
+   - Dark mode support
+*/
+
+const LS_KEY = 'cf_typing_sim_v8_error_highlight';
+const DEFAULT_START_R = 1500;
+const WRONG_PENALTY = 25;
+
+// Contest format configurations with proper difficulty scaling
+const CONTEST_FORMATS = {
+  'div1': { 
+    name: 'Div. 1', 
+    points: [500, 1000, 1500, 2000, 2500, 3000],
+    baseDecay: [3, 3, 4, 4, 5, 5],
+    problems: [4, 6],
+    wordRange: [15, 25], // Max will scale to 30
+    duration: 120, // Base duration in seconds
+    minRating: 1900, // Candidate Master and above
+    maxRating: 9999
+  },
+  'div2': { 
+    name: 'Div. 2', 
+    points: [500, 1000, 1500, 2000, 2500],
+    baseDecay: [2, 3, 3, 4, 4],
+    problems: [5, 6],
+    wordRange: [10, 22],
+    duration: 120,
+    minRating: 0,
+    maxRating: 2099 // Up to Candidate Master (< 2100)
+  },
+  'div3': { 
+    name: 'Div. 3', 
+    points: [500, 750, 1000, 1250, 1500, 1750],
+    baseDecay: [2, 2, 3, 3, 3, 4],
+    problems: [6, 7],
+    wordRange: [6, 18],
+    duration: 120,
+    minRating: 0,
+    maxRating: 1599 // Up to Specialist
+  },
+  'div4': { 
+    name: 'Div. 4', 
+    points: [500, 750, 1000, 1250, 1500],
+    baseDecay: [1, 2, 2, 3, 3],
+    problems: [5, 6],
+    wordRange: [4, 15],
+    duration: 90,
+    minRating: 0,
+    maxRating: 1399 // Up to Pupil
+  },
+  'div12': { 
+    name: 'Div. 1+2', 
+    points: [500, 1000, 1500, 2000, 2500, 3000, 3500],
+    baseDecay: [2, 3, 4, 4, 5, 5, 5],
+    problems: [6, 7],
+    wordRange: [12, 23],
+    duration: 150,
+    minRating: 0,
+    maxRating: 9999
+  },
+  'edu': { 
+    name: 'Educational', 
+    points: [500, 1000, 1250, 1500, 2000, 2500],
+    baseDecay: [2, 3, 3, 4, 4, 5],
+    problems: [5, 7],
+    wordRange: [8, 20],
+    duration: 135,
+    minRating: 0,
+    maxRating: 2099
+  }
+};
+
+const WORDS = "array tree graph dp greedy sort segment fenwick binary gcd lcm modulo combinatorics probability simulation string pattern reverse recursion iterative dfs bfs dijkstra kruskal bellman floyd warshall topological heap stack queue deque priority matrix vector bitwise xor backtrack permutation subset partition interval range prefix suffix trie hash collision bucket chain linked circular doubly node pointer traverse inorder preorder postorder ancestor descendant subtree balanced avl splay".split(' ');
+const SAMPLE = "compute given output input random number sequence query update find maximum minimum count ways choose subset solve example run simulate search find discover uncover unsort check verify validate process generate construct build create insert delete remove add modify transform convert calculate determine identify locate explore iterate implement optimize reduce expand compress encode decode map filter apply execute perform operate handle manage control adjust".split(' ');
+
+const HANDLES = ["tourist","benq","Petr","ecnerwala","neal","Um_nik","rng_58","kmjp","kth-legend","radewoosh",
+"qwerty787788","jiangly","maroonrk","Errichto","galen_colin","ko_osaga","kostka","Pablo","doomslug","mnbvmar",
+"rng_master","kudautov","ksun48","uwi","komornik","natsu","mikeMirzayanov_fan","fast_coder","benq_fan","neal_clone",
+"ssrs","zscoder","benjamin","dolphin","hyc","lewin","egor","adnan_k","petr_legacy","neal_fan","user41","user42",
+"user43","user44","user45","user46","user47","user48","user49","user50","Ghulam_Junaid","Sir-Ahmed-Imran",
+"Jawad.Akbar_JJ","Ghammaz-Hassan","Kaleem_Raza_Syed","Faisal-Saqib","Muhammad-Saram","M.ZeeshanRashid",
+"Muhammad_Aneeq","M.UmairAhmadMirza","Muhammad-Ahmad","Muhammad-Mutahir","Muhammad-Hssaan-Arif","JonKhan","Hayan",
+"SyedSohaib","Rafiullah","ZainUlHaq","Shaheer.Old","M_AsadHussain","Moiz_Ali","Saram_og","MikeMirzayanov",
+"Vladosiya","Jon","Dragmon","bashkort","P1g","clarinha","Abdullah-Sharif","FAHEEM_KAHN","Mahad_SundarSTEM",
+"filliones","YF_YUSUF","Muwahid_Ayaan","M_square03","SyedSaim","AbdullahIshfaq","Syed_Muhammad_Mustafa","Fawad_Akbar",
+"Muhammad-Talha","Abdullah-Arslan","z_squared","m_squared","Zeeshan-Haider-Alvi","Bilal-Hassan-Goku","MonkeyDGarp",
+"PaPaPiZzA","BurhanRizvi","Bohemian-Rhapsody","SHAFAY229","Shaheer.Ahmad","M_ABRAR_KHAN","Ch-M-Saad","M_Bin_Tariq",
+"Rayyan_Wasiq","Faraz","M.Affan_Adil","Not_Abdul_Munim","vali","Conquerer_Abdullah","Haseeb_Faisal_6711",
+"Muhammad_Haroon_Nadeem","Aaban_Tariq","hashir_little_mastere","Muhammad_Rehan_Amjad","AHMAD_ZAHID","Shahzill.Ghani",
+"aaqib","m.hasnain","Ahmad_Shahzad","Muhammad-Hammad","SSS_Uzair","seg_tree001","Ahmed-Nawaz","Abdul-Rafay",
+"M_Abu_Bakr_Shahid","MShaheer","bh9365469","UkashaUKPower","Zaid_804","HussainQaiser_SundarSTEM","ndjkbewfkjnmklf",
+"vigneshgopal200","melancholy_","Aizaz","devilstar25","Arman_Rustam_Hussain","World_Grandmaster","84DP","drydock"];
+
+let store = { users:{}, settings: { difficulty: 'medium', username: 'Abdur-Rehman', theme: 'light' } };
+let contest = null, timer = null, openProb = null;
+
+// DOM
+const tabContest = document.getElementById('tabContest'), tabLeaderboard = document.getElementById('tabLeaderboard'), tabSettings = document.getElementById('tabSettings');
+const contestPage = document.getElementById('contestPage'), leaderboardPage = document.getElementById('leaderboardPage'), settingsPage = document.getElementById('settingsPage');
+const startBtn = document.getElementById('startBtn');
+const endBtn = document.getElementById('endBtn');
+const problemsContainer = document.getElementById('problemsContainer'), contestTitle = document.getElementById('contestTitle');
+const timerText = document.getElementById('timerText'), liveSummary = document.getElementById('liveSummary');
+const openCard = document.getElementById('openCard'), openText = document.getElementById('openText'), openMeta = document.getElementById('openMeta');
+const openPoints = document.getElementById('openPoints'), openTime = document.getElementById('openTime');
+const typer = document.getElementById('typer'), submitBtn = document.getElementById('submitBtn'), yourAttempts = document.getElementById('yourAttempts');
+const errorMsg = document.getElementById('errorMsg');
+const standingsBox = document.getElementById('standingsBox');
+const ratingDisplay = document.getElementById('ratingDisplay'), contestCount = document.getElementById('contestCount');
+const leaderList = document.getElementById('leaderboardList'), profileBox = document.getElementById('profileBox');
+const currentNameDisplay = document.getElementById('currentNameDisplay');
+const usernameInput = document.getElementById('usernameInput');
+const changeNameBtn = document.getElementById('changeNameBtn');
+const clearBtnSettings = document.getElementById('clearBtnSettings');
+const botOldName = document.getElementById('botOldName');
+const botNewName = document.getElementById('botNewName');
+const renameBotBtn = document.getElementById('renameBotBtn');
+const profileModal = document.getElementById('profileModal');
+const modalClose = document.getElementById('modalClose');
+const modalName = document.getElementById('modalName');
+const modalCurrentRating = document.getElementById('modalCurrentRating');
+const modalMaxRating = document.getElementById('modalMaxRating');
+const modalContests = document.getElementById('modalContests');
+const ratingCanvas = document.getElementById('ratingCanvas');
+const themeToggle = document.getElementById('themeToggle');
+
+let ratingChart = null;
+
+// Disable paste
+typer.addEventListener('paste', (e) => e.preventDefault());
+
+// helpers
+function rint(a,b){return Math.floor(Math.random()*(b-a+1))+a}
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function normalize(s){return (s||'').replace(/\s+/g,' ').trim().toLowerCase()}
+function fmtTime(s){return s>=60? Math.floor(s/60)+':'+String(s%60).padStart(2,'0') : s+'s'}
+
+function colorClass(r){
+  if(r >= 4000) return 'rc-tourist';
+  if(r >= 3000) return 'rc-lgm';
+  if(r < 1200) return 'rc-gray';
+  if(r < 1400) return 'rc-green';
+  if(r < 1600) return 'rc-cyan';
+  if(r < 1900) return 'rc-blue';
+  if(r < 2100) return 'rc-violet';
+  if(r < 2400) return 'rc-orange';
+  return 'rc-red';
+}
+
+function formatName(name, r) {
+  const cl = colorClass(r);
+  if(cl === 'rc-lgm' || cl === 'rc-tourist') {
+    const first = name.charAt(0);
+    const rest = name.slice(1);
+    return `<span class="name ${cl}"><span class="first">${first}</span><span class="rest">${rest}</span></span>`;
+  }
+  return `<span class="name ${cl}">${name}</span>`;
+}
+
+function isRatedFor(rating, format) {
+  return rating >= format.minRating && rating <= format.maxRating;
+}
+
+// Theme handling
+function applyTheme(theme) {
+  document.body.setAttribute('data-theme', theme);
+  themeToggle.checked = (theme === 'dark');
+}
+
+themeToggle.addEventListener('change', (e) => {
+  const theme = e.target.checked ? 'dark' : 'light';
+  store.settings.theme = theme;
+  applyTheme(theme);
+  saveStore();
+});
+
+// storage
+function loadStore(){
+  const raw = localStorage.getItem(LS_KEY);
+  if(raw){ 
+    try{ 
+      store = JSON.parse(raw);
+      Object.keys(store.users).forEach(id => {
+        if(!store.users[id].skill) {
+          store.users[id].skill = 0.5 + Math.random() * 0.4;
+        }
+        if(!store.users[id].rating) {
+          store.users[id].rating = DEFAULT_START_R;
+        }
+      });
+    } catch(e){ 
+      initStore(); 
+    } 
+  } else {
+    initStore();
+  }
+  if(!store.settings) store.settings = { difficulty: 'medium', username: 'Abdur-Rehman', theme: 'light' };
+  if(!store.settings.difficulty) store.settings.difficulty = 'medium';
+  if(!store.settings.username) store.settings.username = 'Abdur-Rehman';
+  if(!store.settings.theme) store.settings.theme = 'light';
+  applyTheme(store.settings.theme);
+}
+
+function initStore(){
+  store.users = {};
+  for(let i=0;i<HANDLES.length;i++){
+    const id = 'u'+(i+1);
+    const skill = 0.5 + Math.random() * 0.4;
+    store.users[id] = { 
+      id, 
+      name: HANDLES[i], 
+      rating: DEFAULT_START_R, 
+      contests: 0, 
+      history: [],
+      skill: skill
+    };
+  }
+  store.users['you'] = { 
+    id:'you', 
+    name:'Abdur-Rehman', 
+    rating: DEFAULT_START_R, 
+    contests: 0, 
+    history: [],
+    skill: 0.70
+  };
+  store.settings = { difficulty: 'medium', username: 'Abdur-Rehman', theme: 'light' };
+  saveStore();
+}
+
+function saveStore(){ localStorage.setItem(LS_KEY, JSON.stringify(store)) }
+function clearStore(){ localStorage.removeItem(LS_KEY); loadStore(); renderLeaderboard(); renderProfile(null); updateLocal(); updateSettings(); alert('Cache cleared') }
+
+// problems/contest creation
+function genText(n){ const a=[]; for(let i=0;i<n;i++) a.push(Math.random()<0.18? pick(SAMPLE): pick(WORDS)); return a.join(' ') }
+
+function newContest(){
+  const formatKeys = Object.keys(CONTEST_FORMATS);
+  const formatKey = pick(formatKeys);
+  const format = CONTEST_FORMATS[formatKey];
+  
+  const total = rint(15, 50);
+  const pool = Object.keys(store.users).filter(id => id !== 'you');
+  
+  for(let i=pool.length-1;i>0;i--){ const j=rint(0,i); [pool[i],pool[j]]=[pool[j],pool[i]] }
+  const chosen = pool.slice(0, Math.min(total-1, pool.length));
+  
+  const participants = [{ 
+    id:'you', 
+    name:store.users.you.name, 
+    rating:store.users.you.rating, 
+    points:0, 
+    per:{},
+    isRated: isRatedFor(store.users.you.rating, format)
+  }];
+  
+  chosen.forEach(id=>{
+    const u = store.users[id];
+    participants.push({ 
+      id, 
+      name:u.name, 
+      rating:u.rating, 
+      points:0, 
+      per:{}, 
+      personality: pick(['steady','random','reverse','improving','worsening','strategic']), 
+      skill: u.skill || 0.7,
+      isRated: isRatedFor(u.rating, format)
+    });
+  });
+  
+  const m = rint(format.problems[0], format.problems[1]);
+  const probs = [];
+  
+  // Calculate actual contest duration in seconds (90-180s)
+  let totalDuration = format.duration;
+  if(m >= 7) totalDuration = Math.min(180, totalDuration + 20);
+  else if(m >= 6) totalDuration = Math.min(180, totalDuration + 10);
+  else if(m <= 4) totalDuration = Math.max(90, totalDuration - 15);
+  
+  for(let i=0;i<m;i++){
+    // Scale word count by problem index and division difficulty (max 30 words)
+    const minWords = format.wordRange[0] + Math.floor(i * 2);
+    const maxWords = Math.min(30, format.wordRange[1] + Math.floor(i * 3));
+    const words = rint(minWords, maxWords);
+    
+    const t = normalize(genText(words));
+    const base = format.points[i] || format.points[format.points.length - 1];
+    const baseDecayRate = format.baseDecay[i] || format.baseDecay[format.baseDecay.length - 1];
+    const decay = Math.max(1, baseDecayRate + rint(-1, 1));
+    probs.push({ id:String.fromCharCode(65+i), text:t, preview:t.split(' ').slice(0,rint(1,3)).join(' '), base, words, decay });
+  }
+  
+  return { 
+    id:'c'+Date.now(), 
+    format: format.name,
+    formatConfig: format,
+    participants, 
+    problems:probs, 
+    start:Date.now(), 
+    duration:totalDuration, // Already in seconds
+    timeLeft:totalDuration, 
+    running:true, 
+    userAttempts:{} 
+  };
+}
+
+// Calculate realistic WPM (70-100 range) with proper distribution
+function skillToWpm(skill, difficulty){
+  // Skill 0.3 -> 70 WPM, Skill 1.0 -> 100 WPM
+  let baseWpm = 70 + skill * 30;
+  
+  if(difficulty === 'easy') baseWpm *= 0.4;  // 60-85 WPM
+  else if(difficulty === 'hard') baseWpm *= 1; // 84-120 WPM
+  else baseWpm *= 0.7;
+  
+  baseWpm*=0.5
+  // Add variance for realism (-3 to +5 WPM)
+  return Math.max(60, Math.round(baseWpm + rint(-3, 5)));
+}
+
+// Realistic bot planning - spread throughout contest
+function planBots(cont){
+  const diff = store.settings.difficulty || 'medium';
+  
+  cont.participants.forEach(p=>{
+    if(p.id==='you') return;
+    p.plan = []; 
+    
+    let probs = [...cont.problems];
+    if(p.personality==='reverse') probs.reverse();
+    if(p.personality==='random') probs.sort(()=>Math.random()-0.5);
+    
+    const wpm = skillToWpm(p.skill, diff);
+    
+    // Start solving after a small delay (0-8 seconds)
+    let cursor = rint(0, 8);
+    
+    probs.forEach((pr,ix)=>{
+      const skillFactor = p.skill;
+      const probDifficulty = pr.words / 15;
+      let chance = 0.35 + skillFactor * 0.5 - probDifficulty * 0.2;
+      chance = Math.max(0.15, Math.min(0.85, chance));
+      
+      if(p.personality==='worsening') chance *= 0.75;
+      if(p.personality==='improving') chance *= 1.1;
+      
+      if(Math.random() > chance) {
+        // Skip this problem but add thinking time
+        cursor += rint(5, 15);
+        return;
+      }
+      
+      // REALISTIC TYPING TIME: actual time to type based on WPM
+      const typingTimeSeconds = Math.ceil((pr.words / wpm) * 60);
+      
+      // Add thinking/reading time (varies by difficulty and personality)
+      let thinkMultiplier = 0.3 + (probDifficulty * 0.4);
+      if(p.personality === 'strategic') thinkMultiplier += 0.2; // Think more
+      if(p.personality === 'improving') thinkMultiplier *= 0.8; // Get faster
+      
+      const thinkingTime = Math.floor(typingTimeSeconds * thinkMultiplier) + rint(2, 8);
+      
+      // Total time for this problem
+      const totalTime = typingTimeSeconds + thinkingTime;
+      
+      const finish = Math.min(cont.duration - rint(3, 8), cursor + totalTime);
+      
+      // Wrong submissions - more realistic distribution
+      let wrongs = 0;
+      const wrongChance = 0.25 - (skillFactor * 0.15) + (probDifficulty * 0.2);
+      if(Math.random() < wrongChance) {
+        // Usually 1 wrong, sometimes 2-3 on hard problems
+        if(probDifficulty > 0.6 && Math.random() < 0.3) {
+          wrongs = rint(2, 3);
+        } else {
+          wrongs = 1;
+        }
+      }
+      
+      p.plan.push({ pid:pr.id, finish, probIndex:ix, wrongs });
+      
+      // Add gap before next problem (short breaks: 3-12 seconds)
+      cursor = finish + rint(3, 12);
+    });
+    p.next = 0;
+  });
+}
+
+function decayedPoints(pr, elapsed){
+  const floor = Math.floor(pr.base/5);
+  const dec = Math.floor(pr.base - pr.decay * elapsed);
+  return Math.max(floor, dec);
+}
+
+function awardPoints(pr, elapsed, wrongs){
+  const dec = decayedPoints(pr, elapsed);
+  const after = dec - (wrongs||0) * WRONG_PENALTY;
+  return Math.max(Math.floor(pr.base/5), Math.floor(Math.max(0, after)));
+}
+
+// render
+function renderProblems(){
+  problemsContainer.innerHTML = '';
+  contest.problems.forEach(p=>{
+    const d = document.createElement('div'); d.className='prob';
+    d.innerHTML = `<div class="preview">${p.preview}...</div><div class="small">${p.id} • ${p.base} pts (−${p.decay}/s) • ${p.words}w</div>`;
+    d.onclick = ()=> openProblem(p.id);
+    problemsContainer.appendChild(d);
+  });
+}
+
+function openProblem(pid){
+  openProb = contest.problems.find(x=>x.id===pid);
+  if(!openProb) return;
+  openCard.style.display='block';
+  openText.textContent = openProb.text;
+  openMeta.textContent = `${openProb.id} — ${openProb.base} pts (−${openProb.decay}/s) • ${openProb.words} words`;
+  const elapsed = contest.duration - contest.timeLeft;
+  openPoints.textContent = decayedPoints(openProb, elapsed);
+  openTime.textContent = fmtTime(contest.timeLeft);
+  typer.value=''; 
+  yourAttempts.textContent = contest.userAttempts[openProb.id]||0;
+  errorMsg.style.display = 'none';
+  errorMsg.textContent = '';
+}
+
+function renderStandings(){
+  const probs = contest.problems;
+  let html = '<table><thead><tr><th>#</th><th>User</th><th class="right">Points</th>';
+  probs.forEach(p=> html += `<th class="cell">${p.id}</th>`); html += '</tr></thead><tbody>';
+  const rows = [...contest.participants].sort((a,b)=> (b.points||0)-(a.points||0) || ((a.tsum||0)-(b.tsum||0)));
+  rows.forEach((p,idx)=>{
+    const isYou = p.id==='you';
+    const glob = store.users[p.id];
+    const nameHtml = formatName(p.name, glob.rating);
+    const unratedMarker = p.isRated ? '' : '<span class="unrated-marker">*</span>';
+    html += `<tr ${isYou? 'class="you"':''}><td>${idx+1}</td><td>${nameHtml}${unratedMarker}</td><td class="right">${p.points||0}</td>`;
+    probs.forEach(pr=>{
+      const info = p.per && p.per[pr.id];
+      if(!info) html += `<td class="cell empty">-</td>`;
+      else if(info.solved) {
+        const display = info.wrongs > 0 ? `${info.pts}<br/><span style="font-size:10px;color:var(--bad)">-${info.wrongs}</span>` : info.pts;
+        html += `<td class="cell solved">${display}</td>`;
+      }
+      else html += `<td class="cell wa">-${info.wrongs||0}</td>`;
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  standingsBox.innerHTML = html;
+  liveSummary.textContent = `Players: ${contest.participants.length} • Problems: ${contest.problems.length} • Duration: ${contest.duration}s`;
+}
+
+// tick
+function tick(){
+  const elapsed = Math.floor((Date.now() - contest.start)/1000);
+  contest.timeLeft = Math.max(0, contest.duration - elapsed);
+  timerText.textContent = fmtTime(contest.timeLeft) + ' left';
+  if(openProb) openPoints.textContent = decayedPoints(openProb, (contest.duration - contest.timeLeft));
+  
+  contest.participants.forEach(p=>{
+    if(p.id==='you' || !p.plan) return;
+    while(p.next < p.plan.length && (contest.duration - contest.timeLeft) >= p.plan[p.next].finish){
+      const job = p.plan[p.next];
+      const pr = contest.problems[job.probIndex];
+      if(!p.per[pr.id] || !p.per[pr.id].solved){
+        const time = contest.duration - contest.timeLeft;
+        const pts = awardPoints(pr, time, job.wrongs);
+        p.per[pr.id] = { solved:true, time, wrongs:job.wrongs, pts };
+        p.points = (p.points||0) + pts;
+        p.tsum = (p.tsum||0) + time;
+      }
+      p.next++;
+    }
+  });
+  renderStandings();
+  if(contest.timeLeft<=0) finishContest();
+}
+
+// start / submit / finish
+startBtn.onclick = ()=>{
+  loadStore();
+  contest = newContest();
+  planBots(contest);
+  renderProblems();
+  renderStandings();
+  timer = setInterval(tick, 600);
+  startBtn.disabled = true;
+  endBtn.disabled = false;
+  openCard.style.display='none';
+  contestTitle.textContent = contest.format + ' — Live';
+  timerText.textContent = fmtTime(contest.timeLeft);
+};
+
+endBtn.onclick = ()=>{
+  if(!contest || !contest.running) return;
+  
+  if(timer) {
+    clearInterval(timer);
+    timer = null;
+  }
+  
+  const fastTimer = setInterval(() => {
+    for(let i = 0; i < 10; i++) {
+      if(contest.timeLeft <= 0) {
+        clearInterval(fastTimer);
+        finishContest();
+        return;
+      }
+      
+      const elapsed = contest.duration - contest.timeLeft;
+      contest.timeLeft = Math.max(0, contest.timeLeft - 1);
+      
+      contest.participants.forEach(p=>{
+        if(p.id==='you' || !p.plan) return;
+        while(p.next < p.plan.length && elapsed >= p.plan[p.next].finish){
+          const job = p.plan[p.next];
+          const pr = contest.problems[job.probIndex];
+          if(!p.per[pr.id] || !p.per[pr.id].solved){
+            const time = elapsed;
+            const pts = awardPoints(pr, time, job.wrongs);
+            p.per[pr.id] = { solved:true, time, wrongs:job.wrongs, pts };
+            p.points = (p.points||0) + pts;
+            p.tsum = (p.tsum||0) + time;
+          }
+          p.next++;
+        }
+      });
+    }
+    
+    timerText.textContent = fmtTime(contest.timeLeft) + ' left';
+    if(openProb) openPoints.textContent = decayedPoints(openProb, (contest.duration - contest.timeLeft));
+    renderStandings();
+    
+    if(contest.timeLeft <= 0) {
+      clearInterval(fastTimer);
+      finishContest();
+    }
+  }, 50);
+};
+
+submitBtn.onclick = ()=>{
+  if(!contest || !openProb) { alert('No active problem'); return; }
+  const typed = normalize(typer.value);
+  contest.userAttempts = contest.userAttempts || {};
+  contest.userAttempts[openProb.id] = (contest.userAttempts[openProb.id]||0) + 1;
+  yourAttempts.textContent = contest.userAttempts[openProb.id];
+  const you = contest.participants.find(x=>x.id==='you');
+  you.per = you.per || {};
+  you.per[openProb.id] = you.per[openProb.id] || { wrongs:0, solved:false };
+  
+  if(typed === openProb.text){
+    if(!you.per[openProb.id].solved){
+      const time = contest.duration - contest.timeLeft;
+      const wrongs = you.per[openProb.id].wrongs || 0;
+      const pts = awardPoints(openProb, time, wrongs);
+      you.per[openProb.id].solved = true;
+      you.per[openProb.id].time = time;
+      you.per[openProb.id].pts = pts;
+      you.points = (you.points||0) + pts;
+      you.tsum = (you.tsum||0) + time;
+      typer.value=''; 
+      errorMsg.style.display = 'none';
+      alert('Correct — +' + pts + ' pts');
+      renderStandings();
+    } else alert('Already solved');
+  } else {
+    you.per[openProb.id].wrongs = (you.per[openProb.id].wrongs||0) + 1;
+    
+    // Find first wrong character
+    const expected = openProb.text;
+    let wrongIndex = -1;
+    const minLen = Math.min(typed.length, expected.length);
+    
+    for(let i = 0; i < minLen; i++) {
+      if(typed[i] !== expected[i]) {
+        wrongIndex = i;
+        break;
+      }
+    }
+    
+    // If no mismatch found in common length, wrong is length difference
+    if(wrongIndex === -1) {
+      if(typed.length !== expected.length) {
+        wrongIndex = minLen;
+      }
+    }
+    
+    // Highlight the wrong character in the problem text
+    if(wrongIndex >= 0 && wrongIndex < expected.length) {
+      const before = expected.substring(0, wrongIndex);
+      const wrongChar = expected[wrongIndex];
+      const after = expected.substring(wrongIndex + 1);
+      openText.innerHTML = before + '<span class="error-highlight">' + wrongChar + '</span>' + after;
+      
+      // Show error message with what was expected vs what was typed
+      const typedChar = wrongIndex < typed.length ? typed[wrongIndex] : '(nothing)';
+      errorMsg.textContent = `Wrong at position ${wrongIndex + 1}: expected '${wrongChar}' but got '${typedChar}'`;
+      errorMsg.style.display = 'block';
+    } else {
+      openText.innerHTML = expected;
+      errorMsg.textContent = `Wrong submission: expected ${expected.length} chars, got ${typed.length} chars`;
+      errorMsg.style.display = 'block';
+    }
+    
+    renderStandings();
+  }
+};
+
+function finishContest(){
+  contest.running=false;
+  clearInterval(timer); timer=null;
+  timerText.textContent = 'Ended';
+  endBtn.disabled = true;
+  
+  const ratedParticipants = contest.participants.filter(p => p.isRated);
+  
+  // Sort rated participants by points to get official ranks
+  const ratedSorted = [...ratedParticipants].sort((a,b)=> (b.points||0)-(a.points||0) || ((a.tsum||0)-(b.tsum||0)));
+  
+  // Assign official ranks (only among rated participants)
+  ratedSorted.forEach((p, idx) => {
+    // Find the actual participant object and add official rank
+    const participant = contest.participants.find(x => x.id === p.id);
+    if(participant) participant.officialRank = idx + 1;
+  });
+  
+  const summary = ratedParticipants.map(p=>({ id:p.id, points: p.points||0 }));
+  const sorted = [...summary].sort((a,b)=> (b.points||0)-(a.points||0));
+  
+  sorted.forEach((s, idx) => {
+    s.actualRank = idx + 1;
+  });
+  
+  const updates = {};
+  
+  summary.forEach(participant => {
+    const myRating = store.users[participant.id].rating;
+    const myRank = sorted.findIndex(s => s.id === participant.id) + 1;
+    
+    let expectedRank = 1;
+    summary.forEach(other => {
+      if(other.id === participant.id) return;
+      const otherRating = store.users[other.id].rating;
+      const prob = 1.0 / (1.0 + Math.pow(10, (myRating - otherRating) / 400.0));
+      expectedRank += prob;
+    });
+    
+    const rankDiff = expectedRank - myRank;
+    let adjustmentFactor = 450 / summary.length;
+    const delta = Math.round(rankDiff * adjustmentFactor);
+    updates[participant.id] = delta;
+  });
+  
+  summary.forEach(s=>{
+    const oldRating = store.users[s.id].rating;
+    const delta = updates[s.id] || 0;
+    const newRating = Math.max(0, oldRating + delta);
+    
+    store.users[s.id].rating = newRating;
+    store.users[s.id].contests = (store.users[s.id].contests||0) + 1;
+    store.users[s.id].history = store.users[s.id].history || [];
+    store.users[s.id].history.push(newRating);
+    
+    if(s.id !== 'you') {
+      const currentSkill = store.users[s.id].skill || 0.7;
+      const rank = s.actualRank;
+      const totalParticipants = summary.length;
+      const percentile = rank / totalParticipants;
+      
+      let skillDelta = 0;
+      if(percentile < 0.2) {
+        skillDelta = 0.02 + Math.random() * 0.03;
+      } else if(percentile < 0.5) {
+        skillDelta = 0.01 + Math.random() * 0.02;
+      } else if(percentile < 0.8) {
+        skillDelta = -0.01 + Math.random() * 0.02;
+      } else {
+        skillDelta = -0.02 + Math.random() * 0.01;
+      }
+      
+      skillDelta += 0.005;
+      const newSkill = Math.max(0.3, Math.min(1.0, currentSkill + skillDelta));
+      store.users[s.id].skill = newSkill;
+    }
+  });
+  
+  saveStore();
+  
+  // Show both overall rank and official rank (among rated only)
+  let out = '<table><thead><tr><th>#</th><th>Official</th><th>User</th><th class="right">Points</th><th class="right">Δ</th></tr></thead><tbody>';
+  const rows = [...contest.participants].sort((a,b)=> (b.points||0)-(a.points||0) || ((a.tsum||0)-(b.tsum||0)));
+  rows.forEach((p,i)=>{ 
+    const delta = updates[p.id];
+    const deltaStr = p.isRated ? (delta >= 0 ? '+' + delta : String(delta)) : '—';
+    const unratedMarker = p.isRated ? '' : '<span class="unrated-marker">*</span>';
+    const officialRank = p.isRated ? p.officialRank : '—';
+    out += `<tr ${p.id==='you'?'class="you"':''}><td>${i+1}</td><td>${officialRank}</td><td>${p.name}${unratedMarker}</td><td class="right">${p.points||0}</td><td class="right">${deltaStr}</td></tr>`; 
+  });
+  out += '</tbody></table>';
+  out += '<div class="mini" style="margin-top:8px"># = Overall rank • Official = Rank among rated participants only (used for rating Δ)</div>';
+  standingsBox.innerHTML = out;
+  startBtn.disabled = false;
+  renderLeaderboard(); updateLocal();
+}
+
+// leaderboard & profile
+function renderLeaderboard(){
+  const arr = Object.values(store.users).slice().sort((a,b)=> (b.rating||0)-(a.rating||0) || (b.contests||0)-(a.contests||0));
+  leaderList.innerHTML = '';
+  arr.forEach(u=>{
+    const div = document.createElement('div'); div.style.padding='6px'; div.style.borderBottom='1px solid var(--line)'; div.style.cursor='pointer';
+    div.innerHTML = `${formatName(u.name, u.rating)} <div class="mini">contests: ${u.contests} • rating: ${u.rating}</div>`;
+    div.onclick = ()=> showProfileModal(u.id);
+    leaderList.appendChild(div);
+  });
+}
+
+function renderProfile(id){
+  if(!id){ profileBox.innerHTML=''; return; }
+  const u = store.users[id];
+  profileBox.innerHTML = `<div><strong>${u.name}</strong> • contests: ${u.contests} • rating: ${u.rating}</div><div class="mini" style="margin-top:6px">Click name to view full profile</div>`;
+}
+
+function showProfileModal(id) {
+  const u = store.users[id];
+  if(!u) return;
+  
+  modalName.textContent = u.name;
+  modalCurrentRating.textContent = u.rating;
+  modalMaxRating.textContent = u.history.length ? Math.max(...u.history) : u.rating;
+  modalContests.textContent = u.contests || 0;
+  
+  if(ratingChart) {
+    ratingChart.destroy();
+  }
+  
+  if(u.history && u.history.length > 0) {
+    const ratings = u.history;
+    const labels = ratings.map((_, i) => i + 1);
+    
+    const bands = [
+      { yMin: 0,    yMax: 1199, color: 'rgba(150,150,150,0.12)' },
+      { yMin: 1200, yMax: 1399, color: 'rgba(0,255,0,0.12)' },
+      { yMin: 1400, yMax: 1599, color: 'rgba(0,255,255,0.12)' },
+      { yMin: 1600, yMax: 1899, color: 'rgba(0,100,255,0.12)' },
+      { yMin: 1900, yMax: 2099, color: 'rgba(170,0,255,0.12)' },
+      { yMin: 2100, yMax: 2299, color: 'rgba(255,190,120,0.20)' },
+      { yMin: 2300, yMax: 2399, color: 'rgba(255,140,60,0.25)' },
+      { yMin: 2400, yMax: 2599, color: 'rgba(255,90,90,0.25)' },
+      { yMin: 2600, yMax: 2999, color: 'rgba(210,40,40,0.30)' },
+      { yMin: 3000, yMax: 3999, color: 'rgba(160,0,0,0.35)' },
+      { yMin: 4000, yMax: 4500, color: 'rgba(90,0,0,0.45)' }
+    ];
+    
+    const bandPlugin = {
+      id: 'bands',
+      beforeDraw(chart) {
+        const { ctx, chartArea, scales } = chart;
+        bands.forEach(b => {
+          const top = scales.y.getPixelForValue(b.yMax);
+          const bottom = scales.y.getPixelForValue(b.yMin);
+          ctx.fillStyle = b.color;
+          ctx.fillRect(
+            chartArea.left,
+            top,
+            chartArea.right - chartArea.left,
+            bottom - top
+          );
+        });
+      }
+    };
+    
+    const isDark = store.settings.theme === 'dark';
+    
+    ratingChart = new Chart(ratingCanvas, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [{
+          data: ratings,
+          borderColor: isDark ? '#ffffff' : '#111111',
+          pointBackgroundColor: isDark ? '#ffffff' : '#111111',
+          pointBorderColor: isDark ? '#ffffff' : '#111111',
+          pointRadius: 5,
+          pointHoverRadius: 7,
+          tension: 0.3,
+          fill: false
+        }]
+      },
+      options: {
+        maintainAspectRatio: false,
+        responsive: true,
+        scales: {
+          x: {
+            display: false
+          },
+          y: {
+            min: 0,
+            max: 4500,
+            ticks: { color: isDark ? '#aaa' : '#666' },
+            grid: { color: isDark ? '#333' : '#e6e6e6' }
+          }
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              title: (items) => 'Contest ' + items[0].label,
+              label: (item) => 'Rating: ' + item.formattedValue
+            }
+          }
+        }
+      },
+      plugins: [bandPlugin]
+    });
+  } else {
+    if(ratingChart) ratingChart.destroy();
+    const ctx = ratingCanvas.getContext('2d');
+    ctx.clearRect(0, 0, ratingCanvas.width, ratingCanvas.height);
+    ctx.fillStyle = store.settings.theme === 'dark' ? '#aaa' : '#666';
+    ctx.font = '16px Inter';
+    ctx.textAlign = 'center';
+    ctx.fillText('Current rating: ' + u.rating, ratingCanvas.width / 2, ratingCanvas.height / 2);
+  }
+  
+  profileModal.classList.add('show');
+}
+
+function updateLocal(){ 
+  const me = store.users['you']; 
+  ratingDisplay.textContent = me.rating;
+  contestCount.textContent = me.contests||0;
+  currentNameDisplay.textContent = me.name;
+}
+
+function updateSettings(){
+  const diff = store.settings.difficulty || 'medium';
+  document.querySelectorAll('input[name="difficulty"]').forEach(r => {
+    r.checked = (r.value === diff);
+  });
+  usernameInput.value = '';
+}
+
+// Tab switching
+tabContest.onclick = ()=>{ 
+  tabContest.classList.add('active'); 
+  tabLeaderboard.classList.remove('active'); 
+  tabSettings.classList.remove('active');
+  contestPage.style.display='grid'; 
+  leaderboardPage.style.display='none'; 
+  settingsPage.style.display='none';
+}
+tabLeaderboard.onclick = ()=>{ 
+  tabLeaderboard.classList.add('active'); 
+  tabContest.classList.remove('active'); 
+  tabSettings.classList.remove('active');
+  contestPage.style.display='none'; 
+  leaderboardPage.style.display='block'; 
+  settingsPage.style.display='none';
+  renderLeaderboard(); 
+}
+tabSettings.onclick = ()=>{ 
+  tabSettings.classList.add('active'); 
+  tabContest.classList.remove('active'); 
+  tabLeaderboard.classList.remove('active');
+  contestPage.style.display='none'; 
+  leaderboardPage.style.display='none'; 
+  settingsPage.style.display='block';
+  updateSettings();
+}
+
+// Settings handlers
+document.querySelectorAll('input[name="difficulty"]').forEach(radio => {
+  radio.addEventListener('change', (e) => {
+    store.settings.difficulty = e.target.value;
+    saveStore();
+  });
+});
+
+changeNameBtn.onclick = () => {
+  const newName = usernameInput.value.trim();
+  if(!newName) {
+    alert('Please enter a valid username');
+    return;
+  }
+  
+  const botNames = Object.values(store.users)
+    .filter(u => u.id !== 'you')
+    .map(u => u.name.toLowerCase());
+  
+  if(botNames.includes(newName.toLowerCase())) {
+    alert('This username is already used by a bot. Please choose a different name.');
+    return;
+  }
+  
+  store.users['you'].name = newName;
+  store.settings.username = newName;
+  saveStore();
+  updateLocal();
+  usernameInput.value = '';
+  alert('Username changed successfully!');
+};
+
+clearBtnSettings.onclick = ()=>{ 
+  if(confirm('Clear all local data? This will reset ratings and history.')) clearStore(); 
+}
+
+modalClose.onclick = () => {
+  profileModal.classList.remove('show');
+};
+
+profileModal.onclick = (e) => {
+  if(e.target === profileModal) {
+    profileModal.classList.remove('show');
+  }
+};
+
+renameBotBtn.onclick = () => {
+  const oldName = botOldName.value.trim();
+  const newName = botNewName.value.trim();
+  
+  if(!oldName || !newName) {
+    alert('Please enter both current and new names');
+    return;
+  }
+  
+  let botId = null;
+  for(const id in store.users) {
+    if(id !== 'you' && store.users[id].name === oldName) {
+      botId = id;
+      break;
+    }
+  }
+  
+  if(!botId) {
+    alert('Bot with name "' + oldName + '" not found');
+    return;
+  }
+  
+  for(const id in store.users) {
+    if(store.users[id].name.toLowerCase() === newName.toLowerCase()) {
+      alert('Name "' + newName + '" is already in use');
+      return;
+    }
+  }
+  
+  store.users[botId].name = newName;
+  saveStore();
+  renderLeaderboard();
+  botOldName.value = '';
+  botNewName.value = '';
+  alert('Bot renamed successfully from "' + oldName + '" to "' + newName + '"');
+};
+
+loadStore(); renderLeaderboard(); renderProfile(null); updateLocal(); updateSettings();
+
+// Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+import { getAnalytics } from "firebase/analytics";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyCN3i3YG1tVrxl2Hbo4o0P1hcEhvOMvOhQ",
+  authDomain: "typeforces-87c98.firebaseapp.com",
+  projectId: "typeforces-87c98",
+  storageBucket: "typeforces-87c98.firebasestorage.app",
+  messagingSenderId: "791395306003",
+  appId: "1:791395306003:web:1ce8659d6aa0c8591ccde6",
+  measurementId: "G-XDQTQ4QNH6"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
+    
+</script>
+</body>
+</html>
